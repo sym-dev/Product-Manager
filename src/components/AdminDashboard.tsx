@@ -28,7 +28,7 @@ import {
   FileText
 } from 'lucide-react';
 import { setDoc, deleteDoc, updateDoc, doc } from 'firebase/firestore';
-import { db, handleFirestoreError, loginWithGoogle, loginWithGoogleRedirect, handleRedirectResult, logoutUser } from '../firebase.ts';
+import { db, handleFirestoreError, loginWithGoogle, loginWithGoogleRedirect, handleRedirectResult, logoutUser, firebaseConfig } from '../firebase.ts';
 import { Product, Service, Order, Inquiry, OperationType } from '../types.ts';
 import { DEFAULT_PRODUCTS, DEFAULT_SERVICES } from '../initialData.ts';
 
@@ -387,32 +387,75 @@ export default function AdminDashboard({
               Sign In with Google (Redirect Mode - Bulletproof)
             </button>
 
-            <div className="space-y-3.5 text-left bg-indigo-50 border border-indigo-200 p-4.5 rounded-xl text-[11px] text-slate-700 leading-relaxed shadow-sm">
-              <span className="font-bold text-indigo-900 text-[12px] block">✨ Configure Your Personal Firebase Project:</span>
-              <p>
-                From your uploaded screenshot, you have successfully added <code>icon-manage.vercel.app</code> as an <strong>Authorized Domain</strong> in your custom Firebase project <strong>icon-manager-199c9</strong>!
-              </p>
-              <p>
-                To make your Vercel deployment use your custom project, simply copy and add your project's credentials as <strong>Vercel Environment Variables</strong>:
-              </p>
-              
-              <div className="space-y-1 bg-white p-3 rounded-lg border border-indigo-100 font-mono text-[9px] text-slate-800 leading-normal select-all shadow-inner">
-                <div className="font-semibold text-indigo-700 mb-1.5 flex items-center justify-between">
-                  <span>🔑 Vercel Environment Variables:</span>
-                  <span className="text-[8px] bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded font-sans">Copy into Vercel Settings</span>
+            <div className="space-y-4 text-left bg-slate-50 border border-slate-200 p-5 rounded-2xl text-[11px] text-slate-700 leading-relaxed shadow-sm">
+              <span className="font-bold text-indigo-950 text-xs block border-b pb-1.5 flex items-center gap-1.5">
+                <span className="inline-flex w-2.5 h-2.5 rounded-full bg-indigo-600 animate-pulse"></span>
+                🛡️ Live Security Diagnostic Panel
+              </span>
+
+              {/* 1. Project Detection Check */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between font-semibold">
+                  <span className="text-slate-500 font-sans">Active Firebase Project:</span>
+                  {firebaseConfig.projectId === "icon-manager-199c9" ? (
+                    <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[10px] font-bold">
+                      ✅ Custom (icon-manager-199c9)
+                    </span>
+                  ) : (
+                    <span className="text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200 text-[10px] font-bold">
+                      ❌ Default (Override Missing)
+                    </span>
+                  )}
                 </div>
-                <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_API_KEY</b> = (Your API Key)</div>
-                <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_AUTH_DOMAIN</b> = <span className="bg-slate-50 border px-1 rounded text-slate-600 font-bold">icon-manager-199c9.firebaseapp.com</span></div>
-                <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_PROJECT_ID</b> = <span className="bg-slate-50 border px-1 rounded text-slate-600 font-bold">icon-manager-199c9</span></div>
-                <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_APP_ID</b> = (Your App ID)</div>
-                <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_STORAGE_BUCKET</b> = <span className="bg-slate-50 border px-1 rounded text-slate-600 font-bold">icon-manager-199c9.firebasestorage.app</span></div>
-                <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_MESSAGING_SENDER_ID</b> = (Your Sender ID)</div>
-                <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_FIRESTORE_DATABASE_ID</b> = <span className="bg-slate-50 border px-1 rounded text-slate-600 font-medium">""</span> <span className="text-slate-400 font-sans text-[8px]">(leave blank or set to empty string "")</span></div>
+                <div className="bg-white p-2.5 rounded-lg border text-[10px] font-mono text-slate-650 flex flex-col gap-0.5 shadow-inner">
+                  <div>Active Project: <strong className="text-slate-800">{firebaseConfig.projectId || 'None'}</strong></div>
+                  <div>Auth Domain: <span className="text-slate-500 font-normal">{firebaseConfig.authDomain || 'None'}</span></div>
+                </div>
+                {firebaseConfig.projectId !== "icon-manager-199c9" && (
+                  <p className="text-[10px] text-rose-600 mt-1 leading-normal font-sans">
+                    ⚠️ <strong>Immediate Action Required:</strong> Your site is still executing operations against the default system Firebase project. You must add the custom Vercel environment variables to your Vercel Dashboard, then <strong>trigger a new deployment/redeploy</strong> on Vercel to activate your custom project config!
+                  </p>
+                )}
               </div>
 
-              <p className="text-[10px] text-indigo-800 font-medium">
-                💡 <strong>Next Step:</strong> Once you add these in your Vercel Project Settings &gt; Environment Variables, simply <strong>trigger a New Deployment / Redeploy</strong> on Vercel so the application loads your custom variables. Then Google automatic verification will authenticate you effortlessly!
-              </p>
+              {/* 2. Hostname / Domain Check */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between font-semibold">
+                  <span className="text-slate-500">Current Access Domain:</span>
+                  <span className="text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200 text-[10px] font-mono select-all">
+                    {window.location.hostname}
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-600 mt-1 leading-normal font-sans">
+                  💡 <strong>How to Authorize:</strong> Google Auth requires your exact active browser URL domain to be explicitly listed in your <strong>Firebase Console &gt; Authentication &gt; Settings &gt; Authorized Domains</strong>.
+                </p>
+                <div className="bg-amber-50 border border-amber-200 p-3 rounded-lg text-[10.5px] text-amber-800 space-y-1.5 leading-normal shadow-sm">
+                  <span className="font-bold text-amber-900 block font-sans">⚠️ Vercel Branch & Preview URLs Notice:</span>
+                  <p>
+                    Vercel generates individual preview URLs (like <code className="bg-white/80 px-1 border rounded select-all text-xs font-semibold">{window.location.hostname}</code>) for drafts/push updates.
+                  </p>
+                  <p>
+                    To log in on this specific page, you must add <strong className="bg-white/80 px-1 border rounded select-all text-amber-950 font-mono">{window.location.hostname}</strong> to your Firebase Authorized Domains, OR simply visit your production address <a href="https://icon-manage.vercel.app" target="_blank" rel="noopener noreferrer" className="text-indigo-700 underline font-bold hover:text-indigo-900">icon-manage.vercel.app</a> where access is already authorized!
+                  </p>
+                </div>
+              </div>
+
+              {/* Vercel Env Var Cheat Sheet */}
+              <div className="space-y-1 bg-indigo-50/50 p-3 rounded-xl border border-indigo-150 text-[10px] text-slate-700 leading-normal">
+                <div className="font-bold text-indigo-950 flex items-center justify-between mb-1.5">
+                  <span>🔑 Vercel Environment Variables:</span>
+                  <span className="text-[8px] bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded font-sans uppercase">Cheat Sheet</span>
+                </div>
+                <div className="space-y-0.5 font-mono text-[9px] bg-white p-2.5 rounded-lg border border-indigo-100 select-all shadow-inner leading-normal">
+                  <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_API_KEY</b> = (Your API Key)</div>
+                  <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_AUTH_DOMAIN</b> = <span className="text-slate-600 font-semibold">icon-manager-199c9.firebaseapp.com</span></div>
+                  <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_PROJECT_ID</b> = <span className="text-slate-600 font-semibold">icon-manager-199c9</span></div>
+                  <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_APP_ID</b> = (Your App ID)</div>
+                  <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_STORAGE_BUCKET</b> = <span className="text-slate-600 font-semibold">icon-manager-199c9.firebasestorage.app</span></div>
+                  <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_MESSAGING_SENDER_ID</b> = (Your Sender ID)</div>
+                  <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_FIRESTORE_DATABASE_ID</b> = <span className="text-slate-400">""</span> <span className="text-[8px] font-sans text-slate-400">(leave empty)</span></div>
+                </div>
+              </div>
             </div>
           </div>
 

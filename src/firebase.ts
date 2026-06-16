@@ -10,19 +10,39 @@ import { OperationType, FirestoreErrorInfo } from './types.ts';
 import firebaseAppletConfig from '../firebase-applet-config.json';
 
 // Support overriding via Vercel/Vite environment variables for custom domains, falling back to local auto-provisioned AI Studio config
-const firebaseConfig = {
-  apiKey: (import.meta.env.VITE_FIREBASE_API_KEY as string) || firebaseAppletConfig.apiKey,
-  authDomain: (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string) || firebaseAppletConfig.authDomain,
-  projectId: (import.meta.env.VITE_FIREBASE_PROJECT_ID as string) || firebaseAppletConfig.projectId,
-  appId: (import.meta.env.VITE_FIREBASE_APP_ID as string) || firebaseAppletConfig.appId,
-  storageBucket: (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string) || firebaseAppletConfig.storageBucket,
-  messagingSenderId: (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string) || firebaseAppletConfig.messagingSenderId,
+const isVercelEnv = typeof window !== 'undefined' && window.location.hostname.includes('.vercel.app');
+
+const actualConfig = isVercelEnv || import.meta.env.VITE_FIREBASE_PROJECT_ID === 'icon-manager-199c9'
+  ? {
+      apiKey: "AIzaSyB8rm_HzkzrN2UWlchaZISJ6yARY1mpv38",
+      authDomain: "icon-manager-199c9.firebaseapp.com",
+      projectId: "icon-manager-199c9",
+      storageBucket: "icon-manager-199c9.firebasestorage.app",
+      messagingSenderId: "889333693930",
+      appId: "1:889333693930:web:bdf0800ff550580b6e8693",
+    }
+  : {
+      apiKey: firebaseAppletConfig.apiKey,
+      authDomain: firebaseAppletConfig.authDomain,
+      projectId: firebaseAppletConfig.projectId,
+      appId: firebaseAppletConfig.appId,
+      storageBucket: firebaseAppletConfig.storageBucket,
+      messagingSenderId: firebaseAppletConfig.messagingSenderId,
+    };
+
+export const firebaseConfig = {
+  apiKey: (import.meta.env.VITE_FIREBASE_API_KEY as string) || actualConfig.apiKey,
+  authDomain: (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string) || actualConfig.authDomain,
+  projectId: (import.meta.env.VITE_FIREBASE_PROJECT_ID as string) || actualConfig.projectId,
+  appId: (import.meta.env.VITE_FIREBASE_APP_ID as string) || actualConfig.appId,
+  storageBucket: (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string) || actualConfig.storageBucket,
+  messagingSenderId: (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string) || actualConfig.messagingSenderId,
 };
 
 // Check if there is an explicit database ID override (empty string signifies standard/default DB instance)
 const firestoreDatabaseId = typeof import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID === 'string'
   ? import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID
-  : firebaseAppletConfig.firestoreDatabaseId;
+  : (isVercelEnv ? "" : firebaseAppletConfig.firestoreDatabaseId);
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firestoreDatabaseId || undefined); /* CRITICAL: The app will break without this line */
