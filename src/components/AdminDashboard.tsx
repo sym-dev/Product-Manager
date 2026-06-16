@@ -82,7 +82,10 @@ export default function AdminDashboard({
   const [prodImageUrl, setProdImageUrl] = useState('');
 
   // Sign In / Sign out flows
+  const [authError, setAuthError] = useState<string | null>(null);
+
   const handleSignIn = async () => {
+    setAuthError(null);
     try {
       const u = await loginWithGoogle();
       if (u.email === 'kubwasimon@gmail.com') {
@@ -90,8 +93,11 @@ export default function AdminDashboard({
       } else {
         onAddToast(`Logged in as ${u.email}. (Not the authorized business manager)`, 'info');
       }
-    } catch (e) {
-      onAddToast('Failed to sign in. Try again.', 'error');
+    } catch (e: any) {
+      console.error("Auth error:", e);
+      const errMsg = e?.message || e?.toString() || 'Unknown authentication error';
+      setAuthError(errMsg);
+      onAddToast('Failed to sign in. See troubleshooting guide.', 'error');
     }
   };
 
@@ -316,6 +322,28 @@ export default function AdminDashboard({
           >
             <LogIn className="w-4 h-4" /> Sign In with Google
           </button>
+
+          {authError && (
+            <div className="mt-4 p-4 text-left bg-rose-50 border border-slate-200 rounded-xl text-xs text-rose-800 leading-relaxed w-full">
+              <span className="font-bold block mb-1 text-rose-900">Sign-in Error Detected:</span>
+              <p className="font-mono text-[10px] break-all mb-4 bg-white/80 p-2.5 rounded border border-rose-100">{authError}</p>
+              
+              <div className="space-y-2 border-t border-slate-200 pt-3">
+                <span className="font-semibold text-slate-900 text-[11px] block">💡 Hosted Domain Mismatch Fix:</span>
+                <p className="text-[11px] text-slate-600">
+                  Because you hosted this app on <strong>Vercel</strong>, Firebase Auth blocks sign-in popups until your new domain is registered under your project's <strong>Authorized Domains</strong>.
+                </p>
+                <ol className="list-decimal pl-4.5 text-[10.5px] text-slate-650 space-y-1 font-sans">
+                  <li>Go to your <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" className="text-blue-600 font-bold hover:underline">Firebase Console</a>.</li>
+                  <li>Open your active project.</li>
+                  <li>Go to <strong>Authentication</strong> &gt; <strong>Settings</strong> &gt; <strong>Authorized Domains</strong>.</li>
+                  <li>Click <strong>Add Domain</strong> and input: <code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-[10px] text-slate-800 font-bold">{window.location.hostname}</code></li>
+                  <li>Save the domain, refresh this Vercel tab, and try signing in again!</li>
+                </ol>
+              </div>
+            </div>
+          )}
+
           <div className="mt-6 text-[11px] text-amber-600 bg-amber-50 p-3 rounded-lg border border-amber-200 leading-normal max-w-xs">
             📢 Authorized Owner email is: <strong>kubwasimon@gmail.com</strong>
           </div>
