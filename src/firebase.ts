@@ -4,7 +4,7 @@
  */
 
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import { OperationType, FirestoreErrorInfo } from './types.ts';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -21,6 +21,30 @@ export async function loginWithGoogle() {
     return result.user;
   } catch (error) {
     console.error("Auth helper error:", error);
+    throw error;
+  }
+}
+
+// Google Sign-In helper utilizing Redirect to bypass Safari/Chrome cookie restrictions on Vercel
+export async function loginWithGoogleRedirect() {
+  try {
+    await signInWithRedirect(auth, googleProvider);
+  } catch (error) {
+    console.error("Auth redirect helper error:", error);
+    throw error;
+  }
+}
+
+// Check redirect login results on mount
+export async function handleRedirectResult() {
+  try {
+    const result = await getRedirectResult(auth);
+    if (result) {
+      return result.user;
+    }
+    return null;
+  } catch (error) {
+    console.error("Redirect login result error:", error);
     throw error;
   }
 }

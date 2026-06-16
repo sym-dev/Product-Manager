@@ -28,7 +28,7 @@ import {
   FileText
 } from 'lucide-react';
 import { setDoc, deleteDoc, updateDoc, doc } from 'firebase/firestore';
-import { db, handleFirestoreError, loginWithGoogle, logoutUser, loginWithEmailAndPassword, registerWithEmailAndPassword, resetPasswordForEmail } from '../firebase.ts';
+import { db, handleFirestoreError, loginWithGoogle, loginWithGoogleRedirect, handleRedirectResult, logoutUser, loginWithEmailAndPassword, registerWithEmailAndPassword, resetPasswordForEmail } from '../firebase.ts';
 import { Product, Service, Order, Inquiry, OperationType } from '../types.ts';
 import { DEFAULT_PRODUCTS, DEFAULT_SERVICES } from '../initialData.ts';
 
@@ -91,6 +91,35 @@ export default function AdminDashboard({
   const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [isAuthSubmitting, setIsAuthSubmitting] = useState(false);
   const [isResetSending, setIsResetSending] = useState(false);
+  const [isRedirectChecking, setIsRedirectChecking] = useState(false);
+
+  // Check for successful Google Redirect Login on mount
+  React.useEffect(() => {
+    const checkRedirect = async () => {
+      try {
+        setIsRedirectChecking(true);
+        const u = await handleRedirectResult();
+        if (u) {
+          if (u.email === 'kubwasimon@gmail.com') {
+            onAddToast(`Logged in successfully via redirect!`, 'success');
+          } else {
+            onAddToast(`Logged in as ${u.email}. (Not the authorized admin)`, 'info');
+          }
+        }
+      } catch (err: any) {
+        console.error("Redirect check error:", err);
+        let errMsg = err?.message || err?.toString() || '';
+        if (errMsg.includes('auth/unauthorized-domain')) {
+          errMsg = `Unauthorized Domain Error: The domain "${window.location.hostname}" is not authorized under your Firebase Console. Please add "${window.location.hostname}" to your Authorized Domains!`;
+        }
+        setAuthError(errMsg);
+        onAddToast('Redirect authentication failed.', 'error');
+      } finally {
+        setIsRedirectChecking(false);
+      }
+    };
+    checkRedirect();
+  }, []);
 
   const handleSendResetEmail = async () => {
     setAuthError(null);
@@ -159,9 +188,27 @@ export default function AdminDashboard({
       }
     } catch (e: any) {
       console.error("Auth error:", e);
-      const errMsg = e?.message || e?.toString() || 'Unknown authentication error';
+      let errMsg = e?.message || e?.toString() || 'Unknown authentication error';
+      if (errMsg.includes('auth/unauthorized-domain')) {
+        errMsg = `Unauthorized Domain: The current domain "${window.location.hostname}" is not authorized in your Firebase console. Please add "${window.location.hostname}" and your Vercel domains to "Authorized Domains" inside Firebase Console!`;
+      }
       setAuthError(errMsg);
       onAddToast('Failed to sign in. See troubleshooting guide.', 'error');
+    }
+  };
+
+  const handleSignInRedirect = async () => {
+    setAuthError(null);
+    try {
+      await loginWithGoogleRedirect();
+    } catch (e: any) {
+      console.error("Redirect auth init error:", e);
+      let errMsg = e?.message || e?.toString() || 'Unknown redirect authentication error';
+      if (errMsg.includes('auth/unauthorized-domain')) {
+        errMsg = `Unauthorized Domain: The current domain "${window.location.hostname}" is not authorized in your Firebase console. Please add "${window.location.hostname}" and your Vercel domains to "Authorized Domains" inside Firebase Console!`;
+      }
+      setAuthError(errMsg);
+      onAddToast('Failed to start Google redirect login.', 'error');
     }
   };
 
@@ -407,19 +454,38 @@ export default function AdminDashboard({
                 onClick={handleSignIn}
                 className="w-full flex justify-center items-center gap-2 py-3 bg-slate-950 text-white rounded-xl text-xs font-semibold hover:bg-slate-850 duration-200"
               >
-                <LogIn className="w-4 h-4" /> Sign In with Google
+                <LogIn className="w-4 h-4" /> Sign In with Google Popup
               </button>
 
-              <div className="space-y-2 text-left bg-slate-50 border border-slate-200 p-4.5 rounded-xl text-[11px] text-slate-650 leading-relaxed">
-                <span className="font-semibold text-slate-900 text-[11px] block">💡 Google Popup Troubleshooting:</span>
+              <button
+                onClick={handleSignInRedirect}
+                disabled={isRedirectChecking}
+                className="w-full flex justify-center items-center gap-2 py-3 bg-indigo-950 text-white hover:bg-indigo-900 rounded-xl text-xs font-semibold duration-200"
+              >
+                {isRedirectChecking ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <LogIn className="w-4 h-4" />
+                )}
+                Sign In with Google (Redirect Mode - Bulletproof)
+              </button>
+
+              <div className="space-y-3 text-left bg-slate-50 border border-slate-200 p-4.5 rounded-xl text-[11px] text-slate-650 leading-relaxed">
+                <span className="font-semibold text-slate-900 text-[11px] block">💡 Exact Authorized Domains Needed:</span>
                 <p>
-                  Because you hosted this app on <strong>Vercel</strong>, Firebase Auth popups are blocked by standard browser policies or third-party cookie restrictions.
+                  To fix the <strong>auth/unauthorized-domain</strong> error, you must explicitly copy and add these two specific domains to your Authorized Domains inside <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" className="text-blue-600 font-bold hover:underline">Firebase Console</a> &gt; Authentication &gt; Settings &gt; Authorized Domains:
                 </p>
-                <ol className="list-decimal pl-4.5 space-y-1 text-[10.5px]">
-                  <li>Verify <strong>icon-manage.vercel.app</strong> is authorized inside <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" className="text-blue-600 font-bold hover:underline">Firebase Console</a> &gt; Auth &gt; Settings &gt; Authorized Domains.</li>
-                  <li>Try opening this tab in an <strong>Incognito / Private Window</strong>.</li>
-                  <li>Or use the <strong>Password Fallback</strong> tab above to sign in without popups!</li>
-                </ol>
+                <div className="space-y-1.5 font-mono text-[10px] bg-white p-2.5 rounded border border-slate-200 select-all">
+                  <div className="flex justify-between items-center bg-slate-50 p-1 px-2 rounded">
+                    <span>1. {window.location.hostname}</span>
+                  </div>
+                  <div className="flex justify-between items-center bg-slate-50 p-1 px-2 rounded">
+                    <span>2. icon-manage.vercel.app</span>
+                  </div>
+                </div>
+                <p className="text-[10px] text-slate-500 mt-1">
+                  <em>Note: After adding the domains, please refresh your browser tab so Firebase registers the update!</em>
+                </p>
               </div>
             </div>
           ) : (
