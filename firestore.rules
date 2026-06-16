@@ -1,0 +1,137 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net - Default Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- REUSABLE SECURITY PRIMITIVES ---
+    
+    // Checks if the document ID is valid, alphanumeric/safe, and under 128 chars
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Shorthands for data states
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Verifies the user is authenticated
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Verifies user is the designated owner/admin of ICON CYBER & PRINTERS
+    function isAdmin() {
+      return isSignedIn() && 
+             request.auth.token.email == "kubwasimon@gmail.com" && 
+             request.auth.token.email_verified == true;
+    }
+
+    // --- ENTITY VALIDATION HELPERS ---
+
+    // Validate Service Schema
+    function isValidService(data) {
+      return data.keys().hasAll(['id', 'name', 'description', 'priceType', 'price', 'category', 'createdAt', 'updatedAt', 'ownerId']) &&
+             data.keys().size() == 9 &&
+             data.id is string && isValidId(data.id) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.priceType is string && (data.priceType == "fixed" || data.priceType == "per_page" || data.priceType == "range") &&
+             data.price is number && data.price >= 0 &&
+             data.category is string && data.category.size() <= 50 &&
+             data.ownerId is string && data.ownerId == request.auth.uid;
+    }
+
+    // Validate Product Schema
+    function isValidProduct(data) {
+      return data.keys().hasAll(['id', 'name', 'description', 'price', 'stock', 'category', 'imageUrl', 'createdAt', 'updatedAt', 'ownerId']) &&
+             data.keys().size() == 10 &&
+             data.id is string && isValidId(data.id) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.price is number && data.price >= 0 &&
+             data.stock is number && data.stock >= 0 &&
+             data.category is string && data.category.size() <= 50 &&
+             data.imageUrl is string && data.imageUrl.size() <= 1000 &&
+             data.ownerId is string && data.ownerId == request.auth.uid;
+    }
+
+    // Validate Order Schema
+    function isValidOrder(data) {
+      return data.keys().hasAll(['id', 'customerName', 'customerEmail', 'customerPhone', 'items', 'totalPrice', 'status', 'createdAt', 'updatedAt']) &&
+             data.keys().size() == 9 &&
+             data.id is string && isValidId(data.id) &&
+             data.customerName is string && data.customerName.size() > 0 && data.customerName.size() <= 200 &&
+             data.customerEmail is string && data.customerEmail.size() <= 200 &&
+             data.customerPhone is string && data.customerPhone.size() <= 50 &&
+             data.items is list && data.items.size() <= 50 &&
+             data.totalPrice is number && data.totalPrice >= 0 &&
+             data.status is string && (data.status == "pending" || data.status == "processing" || data.status == "completed" || data.status == "cancelled");
+    }
+
+    // Validate Inquiry Schema
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['id', 'customerName', 'customerEmail', 'customerPhone', 'message', 'status', 'createdAt', 'updatedAt']) &&
+             (data.keys().size() == 8 || (data.keys().hasAll(['productOrServiceId', 'productOrServiceName']) && data.keys().size() == 10)) &&
+             data.id is string && isValidId(data.id) &&
+             data.customerName is string && data.customerName.size() > 0 && data.customerName.size() <= 200 &&
+             data.customerEmail is string && data.customerEmail.size() <= 200 &&
+             data.customerPhone is string && data.customerPhone.size() <= 50 &&
+             data.message is string && data.message.size() > 0 && data.message.size() <= 2000 &&
+             data.status is string && (data.status == "unread" || data.status == "replied" || data.status == "resolved");
+    }
+
+
+    // --- PATH MATCH RULES ---
+
+    // 1. Services Path
+    match /services/{serviceId} {
+      allow read: if true; // Public catalog access
+      allow create: if isAdmin() && isValidId(serviceId) && isValidService(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(serviceId) && isValidService(incoming()) && incoming().createdAt == existing().createdAt && incoming().ownerId == existing().ownerId && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(serviceId);
+    }
+
+    // 2. Products Path
+    match /products/{productId} {
+      allow read: if true; // Public catalog access
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && incoming().createdAt == existing().createdAt && incoming().ownerId == existing().ownerId && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // 3. Orders Path
+    match /orders/{orderId} {
+      allow create: if isValidId(orderId) && isValidOrder(incoming()) && incoming().createdAt == request.time && incoming().status == "pending";
+      
+      // Anyone can fetch/read their specific order by ID (e.g., using tracking page or email link), but only admin can list or query
+      allow get: if true;
+      allow list: if isAdmin();
+      
+      // Admin can update status and metadata. Customer cannot update placed orders.
+      allow update: if isAdmin() && isValidId(orderId) && isValidOrder(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // 4. Inquiries Path
+    match /inquiries/{inquiryId} {
+      allow create: if isValidId(inquiryId) && isValidInquiry(incoming()) && incoming().createdAt == request.time && incoming().status == "unread";
+      
+      // Customers can fetch individual inquiries if needed (via direct ID tracking if applicable), admins manage the queue
+      allow get: if true;
+      allow list: if isAdmin();
+      
+      // Admin can update inquiry status (e.g., to replied or resolved)
+      allow update: if isAdmin() && isValidId(inquiryId) && isValidInquiry(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+  }
+}

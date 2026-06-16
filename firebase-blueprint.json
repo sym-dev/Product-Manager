@@ -1,0 +1,110 @@
+{
+  "entities": {
+    "Service": {
+      "title": "Service",
+      "description": "Represents a service offered by Icon Cyber & Printers (e.g. printing, photocopy, e-citizen services)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the service" },
+        "name": { "type": "string", "description": "Name of the service" },
+        "description": { "type": "string", "description": "Detailed description of the service" },
+        "priceType": { "type": "string", "enum": ["fixed", "per_page", "range"], "description": "Pricing structure for the service" },
+        "price": { "type": "number", "description": "Base or exact price" },
+        "category": { "type": "string", "description": "Category of the service (e.g., Printing, Photocopy, E-Citizen)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" },
+        "ownerId": { "type": "string", "description": "The UID of the owner who added the service" }
+      },
+      "required": ["id", "name", "description", "priceType", "price", "category", "createdAt", "updatedAt", "ownerId"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Represents a product/school supply available in the store (e.g., books, pens, Manila papers, envelopes)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the product" },
+        "name": { "type": "string", "description": "Name of the product" },
+        "description": { "type": "string", "description": "Detailed description of the product" },
+        "price": { "type": "number", "description": "Sale price of the product" },
+        "stock": { "type": "number", "description": "Available stock quantity" },
+        "category": { "type": "string", "description": "Category of product (e.g., books, stationery, envelopes, general)" },
+        "imageUrl": { "type": "string", "description": "Placeholder or custom image URL" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" },
+        "ownerId": { "type": "string", "description": "The UID of the owner who added the product" }
+      },
+      "required": ["id", "name", "description", "price", "stock", "category", "createdAt", "updatedAt", "ownerId"]
+    },
+    "OrderItem": {
+      "title": "OrderItem",
+      "description": "Represents an individual ordered item (either a product or a service)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique key matching the product or service" },
+        "name": { "type": "string", "description": "Name of the item" },
+        "type": { "type": "string", "enum": ["product", "service"], "description": "Type of item" },
+        "quantity": { "type": "number", "description": "Quantity purchased" },
+        "price": { "type": "number", "description": "Rate of the item" },
+        "customSpecs": { "type": "string", "description": "Optional custom requests" }
+      },
+      "required": ["id", "name", "type", "quantity", "price"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Represents a customer's placed order for items or custom printing jobs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the order" },
+        "customerName": { "type": "string", "description": "Name of the customer" },
+        "customerEmail": { "type": "string", "description": "Email address of the customer" },
+        "customerPhone": { "type": "string", "description": "Phone number of the customer" },
+        "items": { 
+          "type": "array", 
+          "description": "Array of ordered items with customized specs if applicable",
+          "items": { "$ref": "OrderItem" }
+        },
+        "totalPrice": { "type": "number", "description": "Total purchase amount" },
+        "status": { "type": "string", "enum": ["pending", "processing", "completed", "cancelled"], "description": "Current processing state of the order" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" }
+      },
+      "required": ["id", "customerName", "customerEmail", "customerPhone", "items", "totalPrice", "status", "createdAt", "updatedAt"]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Represents a customer inquiry or pricing quote file upload request for a particular product or service",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the inquiry" },
+        "customerName": { "type": "string", "description": "Name of the customer sending the inquiry" },
+        "customerEmail": { "type": "string", "description": "Email address of the customer" },
+        "customerPhone": { "type": "string", "description": "Phone number of the customer" },
+        "productOrServiceId": { "type": "string", "description": "Optional associated product or service ID" },
+        "productOrServiceName": { "type": "string", "description": "Optional associated product or service name" },
+        "message": { "type": "string", "description": "The detail inquiry message or custom order requests" },
+        "status": { "type": "string", "enum": ["unread", "replied", "resolved"], "description": "Status of addressing this inquiry" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" }
+      },
+      "required": ["id", "customerName", "customerEmail", "customerPhone", "message", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/services/{serviceId}": {
+      "schema": "Service",
+      "description": "Services list collection managed by the business owner"
+    },
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Products catalog collection managed by the business owner"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Customer orders collection. Customers can create/read their own, admin can read/write all."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": "Inquiry",
+      "description": "Customer inquiries and quotation requests. Customers can create, admin can read/write all."
+    }
+  }
+}

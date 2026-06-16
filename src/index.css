@@ -1,0 +1,30 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Base style resets and clean aesthetics */
+body {
+  @apply bg-[#fbfbfd] text-slate-800 antialiased font-sans;
+}
+
+/* Neo-brutalist & Swiss minimalist card custom definitions */
+.cyber-card {
+  @apply bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 rounded-xl;
+}
+
+.cyber-button-primary {
+  @apply bg-slate-900 text-white font-medium px-4 py-2.5 rounded-lg hover:bg-slate-800 active:bg-slate-950 transition-colors inline-flex items-center justify-center gap-2 select-none;
+}
+
+.cyber-button-secondary {
+  @apply bg-white text-slate-700 border border-slate-200 font-medium px-4 py-2.5 rounded-lg hover:bg-slate-50 active:bg-slate-100 transition-colors inline-flex items-center justify-center gap-2 select-none;
+}
+
+.mono-tag {
+  @apply font-mono text-xs font-semibold tracking-wider uppercase px-2 py-1 rounded;
+}
