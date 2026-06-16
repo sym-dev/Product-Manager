@@ -28,7 +28,7 @@ import {
   FileText
 } from 'lucide-react';
 import { setDoc, deleteDoc, updateDoc, doc } from 'firebase/firestore';
-import { db, handleFirestoreError, loginWithGoogle, logoutUser, loginWithEmailAndPassword, registerWithEmailAndPassword } from '../firebase.ts';
+import { db, handleFirestoreError, loginWithGoogle, logoutUser, loginWithEmailAndPassword, registerWithEmailAndPassword, resetPasswordForEmail } from '../firebase.ts';
 import { Product, Service, Order, Inquiry, OperationType } from '../types.ts';
 import { DEFAULT_PRODUCTS, DEFAULT_SERVICES } from '../initialData.ts';
 
@@ -90,6 +90,24 @@ export default function AdminDashboard({
   const [passwordInp, setPasswordInp] = useState('');
   const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [isAuthSubmitting, setIsAuthSubmitting] = useState(false);
+  const [isResetSending, setIsResetSending] = useState(false);
+
+  const handleSendResetEmail = async () => {
+    setAuthError(null);
+    setIsResetSending(true);
+    try {
+      await resetPasswordForEmail('kubwasimon@gmail.com');
+      onAddToast('Reset link sent! Please check your spam folder too.', 'success');
+      setAuthError('✨ Password reset link sent! Please check your email inbox (and spam folder) for kubwasimon@gmail.com to set a secure password. Once set, return to this tab, disable "Create Credentials" or stay on "Sign In with Password", and log in using your new password.');
+    } catch (err: any) {
+      console.error("Reset error:", err);
+      const errMsg = err?.message || err?.toString() || 'Unknown error sending password reset';
+      setAuthError(`Password reset error: ${errMsg}`);
+      onAddToast('Failed to send reset email.', 'error');
+    } finally {
+      setIsResetSending(false);
+    }
+  };
 
   const handleEmailAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,11 +135,11 @@ export default function AdminDashboard({
       if (errMsg.includes('auth/operation-not-allowed') || errMsg.includes('Email/Password provider is disabled')) {
         errMsg = "Auth Provider Disabled: You MUST enable 'Email/Password' under Firebase Console > Authentication > Sign-in method first!";
       } else if (errMsg.includes('auth/invalid-credential') || errMsg.includes('auth/wrong-password') || errMsg.includes('auth/user-not-found')) {
-        errMsg = "Invalid password/credential. If you haven't created your password login yet, toggle to the 'Create Credentials' tab below first.";
+        errMsg = "Invalid password/credential. If you haven't created your password login yet, click 'Send Password Reset link' below to set a password for your email first.";
       } else if (errMsg.includes('auth/weak-password')) {
         errMsg = "Password is too weak. Firebase requires password to be at least 6 characters.";
       } else if (errMsg.includes('auth/email-already-in-use')) {
-        errMsg = "This email is already registered via this provider. Please sign in with your password, or use Google login.";
+        errMsg = "This email is already registered (likely via Google Sign-In previously). To sign in with a password fallback, you must associate a password credentials set to it. Click the 'Send Password Reset Link' button below to receive an email allowing you to configure a password first!";
       }
       setAuthError(errMsg);
       onAddToast('Authentication failed.', 'error');
@@ -448,7 +466,7 @@ export default function AdminDashboard({
                 )}
               </button>
 
-              <div className="text-center pt-1.5 pb-2">
+              <div className="flex flex-col gap-2 text-center pt-1.5 pb-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -457,7 +475,21 @@ export default function AdminDashboard({
                   }}
                   className="text-[11px] text-blue-600 hover:underline font-semibold"
                 >
-                  {isRegisterMode ? "Already registered credentials? Sign In" : "First time using password? Create Owner Credentials"}
+                  {isRegisterMode ? "Already registered? Sign In" : "First time using password? Create Password Credentials"}
+                </button>
+
+                <div className="border-t border-slate-100 my-1"></div>
+
+                <button
+                  type="button"
+                  disabled={isResetSending}
+                  onClick={handleSendResetEmail}
+                  className="text-[11px] text-emerald-600 hover:underline font-semibold flex items-center justify-center gap-1 disabled:text-slate-400"
+                >
+                  {isResetSending ? (
+                    <Loader2 className="w-3 h-3 animate-spin inline-block mr-1" />
+                  ) : null}
+                  🔑 Signed in with Google previously? Set Owner Password via Email Reset
                 </button>
               </div>
 

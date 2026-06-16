@@ -4,7 +4,7 @@
  */
 
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import { OperationType, FirestoreErrorInfo } from './types.ts';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -43,6 +43,16 @@ export async function registerWithEmailAndPassword(email: string, password: stri
     return result.user;
   } catch (error) {
     console.error("Email register helper error:", error);
+    throw error;
+  }
+}
+
+// Forgot Password - sends a reset email to associate a password with Google-created account
+export async function resetPasswordForEmail(email: string) {
+  try {
+    await sendPasswordResetEmail(auth, email);
+  } catch (error) {
+    console.error("Email reset password error:", error);
     throw error;
   }
 }
