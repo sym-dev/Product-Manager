@@ -31,8 +31,7 @@ service cloud.firestore {
     // Verifies user is the designated owner/admin of ICON CYBER & PRINTERS
     function isAdmin() {
       return isSignedIn() && 
-             request.auth.token.email == "kubwasimon@gmail.com" && 
-             request.auth.token.email_verified == true;
+             request.auth.token.email == "kubwasimon@gmail.com";
     }
 
     // --- ENTITY VALIDATION HELPERS ---
