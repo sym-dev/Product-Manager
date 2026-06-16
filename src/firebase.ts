@@ -4,7 +4,7 @@
  */
 
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import { OperationType, FirestoreErrorInfo } from './types.ts';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -21,6 +21,28 @@ export async function loginWithGoogle() {
     return result.user;
   } catch (error) {
     console.error("Auth helper error:", error);
+    throw error;
+  }
+}
+
+// Fallback Email & Password login helper for Vercel / cookie-restricted environments
+export async function loginWithEmailAndPassword(email: string, password: string) {
+  try {
+    const result = await signInWithEmailAndPassword(auth, email, password);
+    return result.user;
+  } catch (error) {
+    console.error("Email login helper error:", error);
+    throw error;
+  }
+}
+
+// Fallback Email & Password sign up helper for the designated owner
+export async function registerWithEmailAndPassword(email: string, password: string) {
+  try {
+    const result = await createUserWithEmailAndPassword(auth, email, password);
+    return result.user;
+  } catch (error) {
+    console.error("Email register helper error:", error);
     throw error;
   }
 }
