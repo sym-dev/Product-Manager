@@ -4,13 +4,28 @@
  */
 
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import { OperationType, FirestoreErrorInfo } from './types.ts';
-import firebaseConfig from '../firebase-applet-config.json';
+import firebaseAppletConfig from '../firebase-applet-config.json';
+
+// Support overriding via Vercel/Vite environment variables for custom domains, falling back to local auto-provisioned AI Studio config
+const firebaseConfig = {
+  apiKey: (import.meta.env.VITE_FIREBASE_API_KEY as string) || firebaseAppletConfig.apiKey,
+  authDomain: (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string) || firebaseAppletConfig.authDomain,
+  projectId: (import.meta.env.VITE_FIREBASE_PROJECT_ID as string) || firebaseAppletConfig.projectId,
+  appId: (import.meta.env.VITE_FIREBASE_APP_ID as string) || firebaseAppletConfig.appId,
+  storageBucket: (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string) || firebaseAppletConfig.storageBucket,
+  messagingSenderId: (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string) || firebaseAppletConfig.messagingSenderId,
+};
+
+// Check if there is an explicit database ID override (empty string signifies standard/default DB instance)
+const firestoreDatabaseId = typeof import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID === 'string'
+  ? import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID
+  : firebaseAppletConfig.firestoreDatabaseId;
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId); /* CRITICAL: The app will break without this line */
+export const db = getFirestore(app, firestoreDatabaseId || undefined); /* CRITICAL: The app will break without this line */
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
@@ -45,38 +60,6 @@ export async function handleRedirectResult() {
     return null;
   } catch (error) {
     console.error("Redirect login result error:", error);
-    throw error;
-  }
-}
-
-// Fallback Email & Password login helper for Vercel / cookie-restricted environments
-export async function loginWithEmailAndPassword(email: string, password: string) {
-  try {
-    const result = await signInWithEmailAndPassword(auth, email, password);
-    return result.user;
-  } catch (error) {
-    console.error("Email login helper error:", error);
-    throw error;
-  }
-}
-
-// Fallback Email & Password sign up helper for the designated owner
-export async function registerWithEmailAndPassword(email: string, password: string) {
-  try {
-    const result = await createUserWithEmailAndPassword(auth, email, password);
-    return result.user;
-  } catch (error) {
-    console.error("Email register helper error:", error);
-    throw error;
-  }
-}
-
-// Forgot Password - sends a reset email to associate a password with Google-created account
-export async function resetPasswordForEmail(email: string) {
-  try {
-    await sendPasswordResetEmail(auth, email);
-  } catch (error) {
-    console.error("Email reset password error:", error);
     throw error;
   }
 }

@@ -28,7 +28,7 @@ import {
   FileText
 } from 'lucide-react';
 import { setDoc, deleteDoc, updateDoc, doc } from 'firebase/firestore';
-import { db, handleFirestoreError, loginWithGoogle, loginWithGoogleRedirect, handleRedirectResult, logoutUser, loginWithEmailAndPassword, registerWithEmailAndPassword, resetPasswordForEmail } from '../firebase.ts';
+import { db, handleFirestoreError, loginWithGoogle, loginWithGoogleRedirect, handleRedirectResult, logoutUser } from '../firebase.ts';
 import { Product, Service, Order, Inquiry, OperationType } from '../types.ts';
 import { DEFAULT_PRODUCTS, DEFAULT_SERVICES } from '../initialData.ts';
 
@@ -83,14 +83,6 @@ export default function AdminDashboard({
 
   // Sign In / Sign out flows
   const [authError, setAuthError] = useState<string | null>(null);
-
-  // Email/Password login fallback states
-  const [loginMethod, setLoginMethod] = useState<'google' | 'email'>('google');
-  const [emailInp, setEmailInp] = useState('kubwasimon@gmail.com');
-  const [passwordInp, setPasswordInp] = useState('');
-  const [isRegisterMode, setIsRegisterMode] = useState(false);
-  const [isAuthSubmitting, setIsAuthSubmitting] = useState(false);
-  const [isResetSending, setIsResetSending] = useState(false);
   const [isRedirectChecking, setIsRedirectChecking] = useState(false);
 
   // Check for successful Google Redirect Login on mount
@@ -121,61 +113,7 @@ export default function AdminDashboard({
     checkRedirect();
   }, []);
 
-  const handleSendResetEmail = async () => {
-    setAuthError(null);
-    setIsResetSending(true);
-    try {
-      await resetPasswordForEmail('kubwasimon@gmail.com');
-      onAddToast('Reset link sent! Please check your spam folder too.', 'success');
-      setAuthError('✨ Password reset link sent! Please check your email inbox (and spam folder) for kubwasimon@gmail.com to set a secure password. Once set, return to this tab, disable "Create Credentials" or stay on "Sign In with Password", and log in using your new password.');
-    } catch (err: any) {
-      console.error("Reset error:", err);
-      const errMsg = err?.message || err?.toString() || 'Unknown error sending password reset';
-      setAuthError(`Password reset error: ${errMsg}`);
-      onAddToast('Failed to send reset email.', 'error');
-    } finally {
-      setIsResetSending(false);
-    }
-  };
-
-  const handleEmailAuthSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!emailInp || !passwordInp) return;
-    
-    if (emailInp.trim() !== 'kubwasimon@gmail.com') {
-      onAddToast('Unauthorized Admin Email address.', 'error');
-      setAuthError('Unauthorized Admin Email. Fastening access restricted strictly to matches with kubwasimon@gmail.com.');
-      return;
-    }
-
-    setAuthError(null);
-    setIsAuthSubmitting(true);
-    try {
-      if (isRegisterMode) {
-        await registerWithEmailAndPassword(emailInp.trim(), passwordInp);
-        onAddToast(`Owner credentials created & logged in!`, 'success');
-      } else {
-        await loginWithEmailAndPassword(emailInp.trim(), passwordInp);
-        onAddToast(`Logged in successfully as Admin!`, 'success');
-      }
-    } catch (err: any) {
-      console.error("Email auth error:", err);
-      let errMsg = err?.message || err?.toString() || 'Unknown authentication error';
-      if (errMsg.includes('auth/operation-not-allowed') || errMsg.includes('Email/Password provider is disabled')) {
-        errMsg = "Auth Provider Disabled: You MUST enable 'Email/Password' under Firebase Console > Authentication > Sign-in method first!";
-      } else if (errMsg.includes('auth/invalid-credential') || errMsg.includes('auth/wrong-password') || errMsg.includes('auth/user-not-found')) {
-        errMsg = "Invalid password/credential. If you haven't created your password login yet, click 'Send Password Reset link' below to set a password for your email first.";
-      } else if (errMsg.includes('auth/weak-password')) {
-        errMsg = "Password is too weak. Firebase requires password to be at least 6 characters.";
-      } else if (errMsg.includes('auth/email-already-in-use')) {
-        errMsg = "This email is already registered (likely via Google Sign-In previously). To sign in with a password fallback, you must associate a password credentials set to it. Click the 'Send Password Reset Link' button below to receive an email allowing you to configure a password first!";
-      }
-      setAuthError(errMsg);
-      onAddToast('Authentication failed.', 'error');
-    } finally {
-      setIsAuthSubmitting(false);
-    }
-  };
+  // Email/Password login flows removed per user preference - relying entirely on robust Google automatic verification.
 
   const handleSignIn = async () => {
     setAuthError(null);
@@ -422,160 +360,65 @@ export default function AdminDashboard({
     return (
       <div className="max-w-md mx-auto py-16 text-center">
         <div className="cyber-card p-10 flex flex-col items-center">
-          <ShieldAlert className="w-12 h-12 text-slate-550 mb-4" />
+          <ShieldAlert className="w-12 h-12 text-indigo-650 mb-4 animate-pulse" />
           <h2 className="text-2xl font-display font-bold text-slate-900 mb-2">Executive Portal</h2>
           <p className="text-xs text-slate-550 leading-relaxed mb-6 max-w-xs">
-            Authenticate to access product catalog adjustments, customer ticket pipelines, and business parameters.
+            Authenticate using Google automatic verification to access product catalog adjustments, customer ticket pipelines, and business parameters.
           </p>
 
-          {/* Fallback Switcher Tabs */}
-          <div className="flex border-b border-slate-200 w-full mb-6">
+          <div className="w-full space-y-4">
             <button
-              onClick={() => { setLoginMethod('google'); setAuthError(null); }}
-              className={`flex-1 pb-2.5 text-xs font-semibold border-b-2 text-center transition duration-150 ${
-                loginMethod === 'google' ? 'border-slate-900 text-slate-900 font-bold' : 'border-transparent text-slate-400 hover:text-slate-700'
-              }`}
+              onClick={handleSignIn}
+              className="w-full flex justify-center items-center gap-2 py-3 bg-slate-950 text-white rounded-xl text-xs font-semibold hover:bg-slate-850 duration-200"
             >
-              Google Auth
+              <LogIn className="w-4 h-4" /> Sign In with Google Popup
             </button>
+
             <button
-              onClick={() => { setLoginMethod('email'); setAuthError(null); }}
-              className={`flex-1 pb-2.5 text-xs font-semibold border-b-2 text-center transition duration-150 ${
-                loginMethod === 'email' ? 'border-slate-900 text-slate-900 font-bold' : 'border-transparent text-slate-400 hover:text-slate-700'
-              }`}
+              onClick={handleSignInRedirect}
+              disabled={isRedirectChecking}
+              className="w-full flex justify-center items-center gap-2 py-3 bg-indigo-950 text-white hover:bg-indigo-900 rounded-xl text-xs font-semibold duration-200"
             >
-              Password Fallback
+              {isRedirectChecking ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <LogIn className="w-4 h-4" />
+              )}
+              Sign In with Google (Redirect Mode - Bulletproof)
             </button>
-          </div>
 
-          {loginMethod === 'google' ? (
-            <div className="w-full space-y-4">
-              <button
-                onClick={handleSignIn}
-                className="w-full flex justify-center items-center gap-2 py-3 bg-slate-950 text-white rounded-xl text-xs font-semibold hover:bg-slate-850 duration-200"
-              >
-                <LogIn className="w-4 h-4" /> Sign In with Google Popup
-              </button>
-
-              <button
-                onClick={handleSignInRedirect}
-                disabled={isRedirectChecking}
-                className="w-full flex justify-center items-center gap-2 py-3 bg-indigo-950 text-white hover:bg-indigo-900 rounded-xl text-xs font-semibold duration-200"
-              >
-                {isRedirectChecking ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <LogIn className="w-4 h-4" />
-                )}
-                Sign In with Google (Redirect Mode - Bulletproof)
-              </button>
-
-              <div className="space-y-3 text-left bg-slate-50 border border-slate-200 p-4.5 rounded-xl text-[11px] text-slate-650 leading-relaxed">
-                <span className="font-semibold text-slate-900 text-[11px] block">💡 Exact Authorized Domains Needed:</span>
-                <p>
-                  To fix the <strong>auth/unauthorized-domain</strong> error, you must explicitly copy and add these two specific domains to your Authorized Domains inside <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" className="text-blue-600 font-bold hover:underline">Firebase Console</a> &gt; Authentication &gt; Settings &gt; Authorized Domains:
-                </p>
-                <div className="space-y-1.5 font-mono text-[10px] bg-white p-2.5 rounded border border-slate-200 select-all">
-                  <div className="flex justify-between items-center bg-slate-50 p-1 px-2 rounded">
-                    <span>1. {window.location.hostname}</span>
-                  </div>
-                  <div className="flex justify-between items-center bg-slate-50 p-1 px-2 rounded">
-                    <span>2. icon-manage.vercel.app</span>
-                  </div>
+            <div className="space-y-3.5 text-left bg-indigo-50 border border-indigo-200 p-4.5 rounded-xl text-[11px] text-slate-700 leading-relaxed shadow-sm">
+              <span className="font-bold text-indigo-900 text-[12px] block">✨ Configure Your Personal Firebase Project:</span>
+              <p>
+                From your uploaded screenshot, you have successfully added <code>icon-manage.vercel.app</code> as an <strong>Authorized Domain</strong> in your custom Firebase project <strong>icon-manager-199c9</strong>!
+              </p>
+              <p>
+                To make your Vercel deployment use your custom project, simply copy and add your project's credentials as <strong>Vercel Environment Variables</strong>:
+              </p>
+              
+              <div className="space-y-1 bg-white p-3 rounded-lg border border-indigo-100 font-mono text-[9px] text-slate-800 leading-normal select-all shadow-inner">
+                <div className="font-semibold text-indigo-700 mb-1.5 flex items-center justify-between">
+                  <span>🔑 Vercel Environment Variables:</span>
+                  <span className="text-[8px] bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded font-sans">Copy into Vercel Settings</span>
                 </div>
-                <p className="text-[10px] text-slate-500 mt-1">
-                  <em>Note: After adding the domains, please refresh your browser tab so Firebase registers the update!</em>
-                </p>
+                <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_API_KEY</b> = (Your API Key)</div>
+                <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_AUTH_DOMAIN</b> = <span className="bg-slate-50 border px-1 rounded text-slate-600 font-bold">icon-manager-199c9.firebaseapp.com</span></div>
+                <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_PROJECT_ID</b> = <span className="bg-slate-50 border px-1 rounded text-slate-600 font-bold">icon-manager-199c9</span></div>
+                <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_APP_ID</b> = (Your App ID)</div>
+                <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_STORAGE_BUCKET</b> = <span className="bg-slate-50 border px-1 rounded text-slate-600 font-bold">icon-manager-199c9.firebasestorage.app</span></div>
+                <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_MESSAGING_SENDER_ID</b> = (Your Sender ID)</div>
+                <div>• <b className="text-pink-700 font-bold">VITE_FIREBASE_FIRESTORE_DATABASE_ID</b> = <span className="bg-slate-50 border px-1 rounded text-slate-600 font-medium">""</span> <span className="text-slate-400 font-sans text-[8px]">(leave blank or set to empty string "")</span></div>
               </div>
+
+              <p className="text-[10px] text-indigo-800 font-medium">
+                💡 <strong>Next Step:</strong> Once you add these in your Vercel Project Settings &gt; Environment Variables, simply <strong>trigger a New Deployment / Redeploy</strong> on Vercel so the application loads your custom variables. Then Google automatic verification will authenticate you effortlessly!
+              </p>
             </div>
-          ) : (
-            <form onSubmit={handleEmailAuthSubmit} className="w-full text-left space-y-4 animate-fade-in">
-              <div>
-                <label className="block text-[10px] font-mono uppercase font-semibold text-slate-400 mb-1">
-                  Owner Email Address
-                </label>
-                <input
-                  type="email"
-                  required
-                  disabled
-                  value={emailInp}
-                  className="w-full px-3 py-2 border rounded-xl bg-slate-50 text-slate-400 text-xs font-mono select-none"
-                  title="Admin login is strictly locked to kubwasimon@gmail.com"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-mono uppercase font-semibold text-slate-500 mb-1">
-                  Password {isRegisterMode ? "(Choose password, min. 6 chars)" : "(Password credentials)"}
-                </label>
-                <input
-                  type="password"
-                  required
-                  placeholder={isRegisterMode ? "Choose secure password" : "••••••••"}
-                  value={passwordInp}
-                  onChange={(e) => setPasswordInp(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-xl text-xs font-mono"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isAuthSubmitting}
-                className="w-full h-11 flex justify-center items-center gap-2 bg-slate-950 text-white rounded-xl text-xs font-semibold hover:bg-slate-850 duration-150 disabled:bg-slate-400 transition-all cursor-pointer"
-              >
-                {isAuthSubmitting ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : isRegisterMode ? (
-                  <>Create Owner Password Credentials</>
-                ) : (
-                  <>Sign In with Password</>
-                )}
-              </button>
-
-              <div className="flex flex-col gap-2 text-center pt-1.5 pb-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsRegisterMode(!isRegisterMode);
-                    setAuthError(null);
-                  }}
-                  className="text-[11px] text-blue-600 hover:underline font-semibold"
-                >
-                  {isRegisterMode ? "Already registered? Sign In" : "First time using password? Create Password Credentials"}
-                </button>
-
-                <div className="border-t border-slate-100 my-1"></div>
-
-                <button
-                  type="button"
-                  disabled={isResetSending}
-                  onClick={handleSendResetEmail}
-                  className="text-[11px] text-emerald-600 hover:underline font-semibold flex items-center justify-center gap-1 disabled:text-slate-400"
-                >
-                  {isResetSending ? (
-                    <Loader2 className="w-3 h-3 animate-spin inline-block mr-1" />
-                  ) : null}
-                  🔑 Signed in with Google previously? Set Owner Password via Email Reset
-                </button>
-              </div>
-
-              <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 text-[11px] text-amber-800 leading-normal space-y-1">
-                <span className="font-bold text-amber-900 block font-sans">🔧 Quick Firebase Prerequisite:</span>
-                <p className="text-amber-800">
-                  Before using the password option, you must enable <strong>Email/Password</strong> inside your Google Firebase project:
-                </p>
-                <ol className="list-decimal pl-4.5 space-y-0.5 text-[10.5px]">
-                  <li>Go to your <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" className="text-blue-600 font-bold hover:underline">Firebase Console</a>.</li>
-                  <li>Click <strong>Authentication</strong> &gt; <strong>Sign-in method</strong>.</li>
-                  <li>Click <strong>Add new provider</strong>, select <strong>Email/Password</strong>, check <strong>Enable</strong>, and click <strong>Save</strong>.</li>
-                </ol>
-              </div>
-            </form>
-          )}
+          </div>
 
           {authError && (
             <div className="mt-4 p-4 text-left bg-rose-50 border border-slate-200 rounded-xl text-xs text-rose-850 leading-relaxed w-full">
-              <span className="font-bold block mb-1 text-rose-900">Sign-in Error/Notice:</span>
+              <span className="font-bold block mb-1 text-rose-900">Sign-in Status Reference:</span>
               <p className="font-mono text-[10px] break-all leading-normal bg-white/80 p-2.5 rounded border border-rose-100">{authError}</p>
             </div>
           )}
